@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ระบบเรียนรู้วิชาคณิตศาสตร์เพิ่มเติม ม.5 เรื่อง ฟังก์ชันตรีโกณมิติ แบบโต้ตอบอัจฉริยะ เรียนรู้ด้วยโมเดลวงกลมหนึ่งหน่วยแบบลาก จุดพล็อตกราฟคลื่นไดนามิก ครูผู้ช่วยสอนจำลอง AI และคลังข้อสอบ 30 ข้อ">
+  <title>ระบบ AI ครูคณิตศาสตร์ ม.5: ฟังก์ชันตรีโกณมิติ</title>
+  
+  <!-- ไอคอน FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  
+  <!-- สไตล์สำหรับแสดงสูตรคณิตศาสตร์ KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  
+  <!-- ไฟล์สไตล์หลักของแอปพลิเคชัน -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- โหลดไลบรารีคณิตศาสตร์ KaTeX -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+
+  <!-- เปลือกนอกสุดของแอปพลิเคชัน (App Shell) -->
+  <div class="app-container">
+    
+    <!-- แถบนำทางด้านข้าง Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <i class="fas fa-compass logo-icon"></i>
+        <h2>ครูคณิตศาสตร์ AI</h2>
+      </div>
+      
+      <!-- รายการเมนูหัวข้อ 1-12 จะถูกเรนเดอร์ไดนามิกโดย JavaScript -->
+      <nav class="sidebar-menu" id="sidebar-menu-list"></nav>
+      
+      <div class="sidebar-footer">
+        <!-- ปุ่มพิเศษสำหรับสลับไปหน้า แผงควบคุมครู -->
+        <button class="btn-secondary btn-block" id="btn-teacher-dashboard-toggle">
+          <i class="fas fa-chalkboard-teacher"></i> แผงควบคุมสำหรับครู
+        </button>
+      </div>
+    </aside>
+
+    <!-- แผงแสดงผลหลักขวามือ (Main Working Panel) -->
+    <main class="main-panel" id="main-working-panel">
+      
+      <!-- โครงสร้างมุมมองห้องเรียนปกติ (Learning View) -->
+      <div id="student-learning-view" class="animate-fade-in">
+        <div class="topic-header-section glass-panel">
+          <h1 class="topic-title" id="lbl-active-topic-title">กำลังดาวน์โหลดข้อมูลบทเรียน...</h1>
+          <p class="topic-tagline" id="lbl-active-topic-tagline">คำอธิบายย่อประกอบการเรียนรู้เชิงลึก</p>
+        </div>
+
+        <!-- 1. คอลัมน์แยกขวากล่องสนทนา AI และซ้ายเนื้อหาทฤษฎี -->
+        <div class="content-split-layout">
+          <!-- ฝั่งซ้าย: เนื้อหาทฤษฎีบทความหลัก -->
+          <div class="theory-and-visualizer-area">
+            <div class="glass-panel" style="margin-bottom: 24px;">
+              <h3 class="section-title" style="margin-bottom: 16px;"><i class="fas fa-book text-warning"></i> คำอธิบายทฤษฎี (บทเรียนแบบละเอียด)</h3>
+              <!-- กล่องย่อย Accordion ของหัวข้อจะเมาท์ที่นี่ -->
+              <div id="theory-accordion-mount"></div>
+            </div>
+
+            <!-- วิดเจ็ตภาพฉาย วงกลมหนึ่งหน่วย (แคนวาส - จะเปิดแสดงอัตโนมัติเมื่ออยู่หัวข้อ 2) -->
+            <div class="glass-panel hidden" id="widget-unit-circle-container" style="margin-bottom: 24px;">
+              <h3 class="section-title"><i class="fas fa-circle-notch text-yellow"></i> ตัวจำลองวงกลมหนึ่งหน่วย (Interactive Unit Circle)</h3>
+              <p class="subtitle-text" style="color: var(--text-soft); font-size: 12.5px; margin-bottom: 16px;">
+                💡 <strong>วิธีใช้งาน:</strong> สามารถคลิกลากจุดสีส้มรอบวงกลมเพื่อเปลี่ยนมุม $\theta$ ได้อิสระ สังเกตพิกัดสีแดง ($\cos$) และสีเขียว ($\sin$) ด้านล่าง
+              </p>
+              
+              <div class="canvas-widget-container">
+                <div class="canvas-box">
+                  <canvas id="unitCircleCanvas" width="320" height="320"></canvas>
+                </div>
+                <div id="unit-circle-info-panel"></div>
+              </div>
+            </div>
+
+            <!-- วิดเจ็ตปรับแต่งสมการกราฟ (แคนวาส - จะเปิดแสดงอัตโนมัติเมื่ออยู่หัวข้อ 6) -->
+            <div class="glass-panel hidden" id="widget-graph-explorer-container" style="margin-bottom: 24px;">
+              <h3 class="section-title"><i class="fas fa-wave-square text-cyan"></i> ตัวจำลองคลื่นตรีโกณมิติ (Interactive Graph Plotter)</h3>
+              <p class="subtitle-text" style="color: var(--text-soft); font-size: 12.5px; margin-bottom: 16px;">
+                💡 <strong>วิธีใช้งาน:</strong> เลือกฟังก์ชันคลื่นด้านล่าง และปรับค่า $A, B, C, D$ ด้วยสไลเดอร์เพื่อดูการปรับคลื่น คาบ แอมพลิจูด และเฟสชิฟต์
+              </p>
+
+              <!-- ปุ่มสลับฟังก์ชัน -->
+              <div class="graph-type-selector">
+                <button class="btn-tab active" id="btn-graph-sin">ฟังก์ชัน y = A sin(Bx + C) + D</button>
+                <button class="btn-tab" id="btn-graph-cos">ฟังก์ชัน y = A cos(Bx + C) + D</button>
+              </div>
+
+              <div class="canvas-widget-container">
+                <div class="canvas-box">
+                  <canvas id="graphCanvas" width="320" height="320"></canvas>
+                </div>
+                <div id="graph-explorer-info-panel"></div>
+              </div>
+
+              <!-- แถบสไลเดอร์ -->
+              <div class="graph-controls-box">
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <span>แอมพลิจูด (A):</span>
+                    <span id="label-slider-a">1.0</span>
+                  </div>
+                  <input type="range" id="slider-a" min="-3.0" max="3.0" step="0.1" value="1.0">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <span>ความถี่คาบ (B):</span>
+                    <span id="label-slider-b">1.0</span>
+                  </div>
+                  <input type="range" id="slider-b" min="0.5" max="3.0" step="0.1" value="1.0">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <span>เฟสชิฟต์ (C):</span>
+                    <span id="label-slider-c">0.00π</span>
+                  </div>
+                  <input type="range" id="slider-c" min="-3.1416" max="3.1416" step="0.08" value="0.0">
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <span>เลื่อนแนวตั้ง (D):</span>
+                    <span id="label-slider-d">0.0</span>
+                  </div>
+                  <input type="range" id="slider-d" min="-2.0" max="2.0" step="0.1" value="0.0">
+                </div>
+              </div>
+            </div>
+
+            <!-- กล่องแสดงแบบฝึกหัด 3 ข้อ -->
+            <div class="glass-panel exercises-section" id="exercises-mount-panel">
+              <h3 class="section-title" style="margin-bottom: 16px;"><i class="fas fa-pencil-alt text-success"></i> แบบฝึกหัดทบทวนบทเรียน</h3>
+              <div id="exercise-cards-container"></div>
+            </div>
+          </div>
+
+          <!-- ฝั่งขวา: ห้องแชทครูผู้ช่วย AI (AI Tutor) -->
+          <div class="ai-tutor-column">
+            <div class="ai-tutor-container">
+              <div class="ai-tutor-header">
+                <div class="avatar-dot"></div>
+                <h4>ครูคณิตศาสตร์ AI (ตรีโกณ ม.5)</h4>
+              </div>
+              <div class="ai-chat-body" id="chat-messages-mount">
+                <div class="chat-bubble tutor">
+                  ยินดีต้อนรับนักเรียนทุกคนเข้าสู่บทเรียนคณิตศาสตร์เรื่องฟังก์ชันตรีโกณมิติครับ! ครูมีแผนการสอนให้ทั้งหมด 11 หัวข้อ และแบบทดสอบท้ายบทเรียนอีก 1 ชุด หากไม่เข้าใจในหัวข้อไหน สามารถทักถามครูทางช่องด้านล่างนี้ได้เลยนะครับ! 😊
+                </div>
+              </div>
+              <!-- แนะนำหัวข้อถามไว (Quick Suggestions) -->
+              <div class="chat-suggestions" id="chat-quick-suggestions"></div>
+              <div class="ai-chat-footer">
+                <input type="text" id="ai-chat-input-box" placeholder="พิมพ์คำถามข้อสงสัยเกี่ยวกับตรีโกณมิติ..." />
+                <button class="btn-primary" id="btn-send-chat-msg"><i class="fas fa-paper-plane"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- โครงสร้างมุมมองข้อสอบ 30 ข้อ (Quiz View) -->
+      <div id="student-quiz-view" class="hidden animate-fade-in">
+        <!-- ตัวกลไกหน้าจอสอบจะเมาท์และเรนเดอร์ที่นี่ -->
+        <div id="quiz-engine-mount"></div>
+      </div>
+
+      <!-- โครงสร้างมุมมองแผงควบคุมคุณครู (Teacher Dashboard View) -->
+      <div id="teacher-dashboard-view" class="hidden animate-fade-in">
+        <div class="teacher-dashboard-layout">
+          
+          <div class="glass-panel">
+            <div class="topic-header-section" style="border: none; padding: 0; margin: 0;">
+              <h1 class="topic-title"><i class="fas fa-chalkboard-teacher text-cyan"></i> แผงควบคุมคุณครู (Teacher Dashboard)</h1>
+              <p class="topic-tagline">แดชบอร์ดบริหารผลคะแนน สอบถามสถิติ และการจัดการฐานข้อมูล Firebase</p>
+            </div>
+          </div>
+
+          <!-- 1. แถบสถิติความสำเร็จผู้เรียน (Statistics) -->
+          <div class="analytics-summary-strip">
+            <div class="analytics-card glass-panel">
+              <span class="card-label">จำนวนผู้เข้าสอบทั้งหมด</span>
+              <div class="analytics-num cyan-text" id="stat-total-students">0 คน</div>
+            </div>
+            <div class="analytics-card glass-panel">
+              <span class="card-label">คะแนนเฉลี่ยการทดสอบ</span>
+              <div class="analytics-num yellow-text" id="stat-average-score">0.0 / 30</div>
+            </div>
+            <div class="analytics-card glass-panel">
+              <span class="card-label">อัตราการสอบผ่าน (>= 70%)</span>
+              <div class="analytics-num green-text" id="stat-pass-rate">0.0%</div>
+            </div>
+            <div class="analytics-card glass-panel">
+              <span class="card-label">ความพึงพอใจการใช้งานเฉลี่ย</span>
+              <div class="analytics-num purple-text" id="stat-avg-satisfaction"><i class="fas fa-star text-yellow"></i> 0.0 / 5.0</div>
+            </div>
+          </div>
+
+          <!-- 2. ตั้งค่าการเชื่อมต่อ Firebase (Firebase Cloud Setup) -->
+          <div class="glass-panel">
+            <h3 class="section-title"><i class="fas fa-cogs text-warning"></i> ตั้งค่าระบบฐานข้อมูล Firebase Cloud</h3>
+            <p class="subtitle-text" style="font-size: 12.5px; color: var(--text-soft); margin-top: 4px;">
+              คุณครูสามารถเปิดฐานข้อมูลฟรีของตนเองบน Firebase แล้วคัดลอก Web Config มาวางเพื่อจัดเก็บรายชื่อนักเรียนและคำประเมินแบบออนไลน์ได้โดยตรง
+            </p>
+            
+            <form id="firebase-config-form" style="margin-top: 16px;">
+              <div class="db-config-grid">
+                <div class="input-group-field">
+                  <label for="fb-api-key">API Key (apiKey):</label>
+                  <input type="password" id="fb-api-key" placeholder="AIzaSy..." />
+                </div>
+                <div class="input-group-field">
+                  <label for="fb-project-id">Project ID (projectId):</label>
+                  <input type="text" id="fb-project-id" placeholder="my-trig-project-123" />
+                </div>
+                <div class="input-group-field">
+                  <label for="fb-app-id">App ID (appId):</label>
+                  <input type="text" id="fb-app-id" placeholder="1:123456:web:abcd" />
+                </div>
+              </div>
+              
+              <div class="ex-buttons-panel" style="margin-top: 16px;">
+                <button type="submit" class="btn-success"><i class="fas fa-save"></i> บันทึกการเชื่อมต่อ</button>
+                <button type="button" class="btn-danger" id="btn-firebase-disconnect"><i class="fas fa-unlink"></i> ยกเลิกการเชื่อมต่อ</button>
+                <span id="fb-status-badge" class="badge-tag" style="padding: 10px 18px; margin-left: auto;">
+                  🔴 สถานะ: ยังไม่ได้เชื่อมต่อคลาวด์
+                </span>
+              </div>
+            </form>
+          </div>
+
+          <!-- 3. ตารางรายงานผลคะแนนสอบนักเรียน (Student Table) -->
+          <div class="glass-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 16px;">
+              <h3 class="section-title"><i class="fas fa-list-alt text-green"></i> ตารางผลสอบนักเรียนและผลประเมิน</h3>
+              <div class="ex-buttons-panel">
+                <button class="btn-primary" id="btn-export-scores-csv">
+                  <i class="fas fa-file-excel"></i> ส่งออกข้อมูลเป็น Excel/CSV
+                </button>
+                <button class="btn-secondary" id="btn-refresh-dashboard">
+                  <i class="fas fa-sync-alt"></i> รีเฟรชข้อมูล
+                </button>
+              </div>
+            </div>
+
+            <!-- กล่องค้นหา -->
+            <div class="input-group-field" style="max-width: 400px; margin-bottom: 16px;">
+              <input type="text" id="dashboard-search-input" placeholder="ค้นหาด้วยชื่อนักเรียน หรือระดับห้องเรียน..." />
+            </div>
+
+            <!-- ตารางแสดงผลหลัก -->
+            <div class="table-responsive-box">
+              <table class="student-data-table">
+                <thead>
+                  <tr>
+                    <th>วันเวลาทำข้อสอบ</th>
+                    <th>ชื่อ-นามสกุล</th>
+                    <th>ชั้นเรียน/เลขที่</th>
+                    <th>คะแนน (30)</th>
+                    <th>เปอร์เซ็นต์</th>
+                    <th>สถานะ</th>
+                    <th>เวลาที่ใช้</th>
+                    <th>ระดับความพึงพอใจ</th>
+                    <th>ความเห็นเพิ่มเติม</th>
+                  </tr>
+                </thead>
+                <tbody id="student-scores-table-body">
+                  <tr>
+                    <td colspan="9" class="text-center" style="color: var(--text-dark); padding: 24px;">ยังไม่มีข้อมูลผลการสอบนักเรียนในระบบ</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- โหลดชุด SDK ของ Firebase (v8 Compat เพื่อความง่ายใน Vanilla JS CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+  <!-- โหลดไฟล์ JavaScript ฟังก์ชันย่อยของแอปพลิเคชันตามลำดับความต้องการเชื่อมต่อ -->
+  <script src="content-data.js"></script>
+  <script src="firebase-handler.js"></script>
+  <script src="unit-circle.js"></script>
+  <script src="graph-explorer.js"></script>
+  <script src="quiz.js"></script>
+  
+  <!-- โหลดคอนโทรลเลอร์ควบคุมหลัก (App Controller) -->
+  <script src="app.js"></script>
+</body>
+</html>
