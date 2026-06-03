@@ -11,6 +11,12 @@ class FirebaseHandler {
 
   // เริ่มต้นตั้งค่า Firebase ดึงคีย์จาก localStorage หรือใช้ค่าเริ่มต้น
   init() {
+    const bundledConfig = this.getBundledConfig();
+    if (bundledConfig) {
+      this.initializeFirebase(bundledConfig);
+      return;
+    }
+
     const savedConfig = localStorage.getItem('trig_tutor_firebase_config');
     if (savedConfig) {
       try {
@@ -25,6 +31,34 @@ class FirebaseHandler {
     }
     // หากไม่มีการตั้งค่า ระบบจะทำงานในโหมด Local Fallback
     console.log("เริ่มต้นในโหมด Local Storage Fallback (ยังไม่ได้ตั้งค่า Firebase)");
+  }
+
+  getBundledConfig() {
+    const config = window.TRIG_TUTOR_FIREBASE_CONFIG;
+    if (config && config.apiKey && config.projectId) {
+      return config;
+    }
+    return null;
+  }
+
+  getCurrentConfig() {
+    const bundledConfig = this.getBundledConfig();
+    if (bundledConfig) {
+      return {
+        ...bundledConfig,
+        source: 'bundled'
+      };
+    }
+
+    try {
+      const savedConfig = JSON.parse(localStorage.getItem('trig_tutor_firebase_config') || '{}');
+      return {
+        ...savedConfig,
+        source: savedConfig.apiKey && savedConfig.projectId ? 'local' : 'none'
+      };
+    } catch (e) {
+      return { source: 'none' };
+    }
   }
 
   // ทำการเชื่อมต่อเข้ากับ Firebase SDK

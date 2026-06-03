@@ -786,7 +786,7 @@ class TrigonometryTutorApp {
       badge.innerHTML = `🟢 สถานะ: เชื่อมต่อ Firebase คลาวด์`;
       
       // ดึงการตั้งค่ามาใส่ในช่องกรอก (ยกเว้น API key สำหรับความปลอดภัย)
-      const savedConfig = JSON.parse(localStorage.getItem('trig_tutor_firebase_config') || '{}');
+      const savedConfig = window.firebaseHandler.getCurrentConfig();
       document.getElementById('fb-project-id').value = savedConfig.projectId || "";
       document.getElementById('fb-app-id').value = savedConfig.appId || "";
     } else {
